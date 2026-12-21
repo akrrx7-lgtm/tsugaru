@@ -5873,7 +5873,7 @@ const Frontispiece=(()=>{
     <rect width="23" height="44" y="0" rx="2" fill="#9b1e30" stroke="#ffecd1" stroke-width="1.3"/>
     <g fill="#fff1de" font-size="18" text-anchor="middle"><text x="11.5" y="18">旅</text><text x="11.5" y="38">情</text></g>
    </g>
-  </svg><div id="edition">Ver.1.0.4</div>`
+  </svg><div id="edition">Ver.1.0.5</div>`
  }
  return {draw,heading,flurry}
 })();
@@ -6632,7 +6632,7 @@ for(const k of Object.keys(defs)){
 const TsugaruGA=(()=>{
  const id='G-PD1WJ5QZM0',disable='ga-disable-'+id;
  const production=typeof location!=='undefined' && location.origin==='https://akrrx7-lgtm.github.io'
-   && /^\/(?:tsugaru_kaikyo_fuyugeshiki|tsugaru_no_yuki)\/(?:index\.html)?$/.test(location.pathname);
+   && /^\/(?:tsugaru|tsugaru_kaikyo_fuyugeshiki|tsugaru_no_yuki)(?:\/(?:index\.html)?)?$/.test(location.pathname);
  let loading=false,loaded=false,configured=false,active=false,played=false,disabledHere=false;
  let pending=[],seconds=0;
  function available(){
@@ -6645,7 +6645,7 @@ const TsugaruGA=(()=>{
     if(pending.length<32)pending.push([name,params]);
     return
    }
-   window.gtag('event',name,{send_to:id,game_name:'tsugaru_kaikyo_fuyugeshiki',game_version:'1.0.4',...params});
+   window.gtag('event',name,{send_to:id,game_name:'tsugaru_kaikyo_fuyugeshiki',game_version:'1.0.5',...params});
   }catch(_){}
  }
  function discard(){
