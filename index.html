@@ -5873,7 +5873,7 @@ const Frontispiece=(()=>{
     <rect width="23" height="44" y="0" rx="2" fill="#9b1e30" stroke="#ffecd1" stroke-width="1.3"/>
     <g fill="#fff1de" font-size="18" text-anchor="middle"><text x="11.5" y="18">旅</text><text x="11.5" y="38">情</text></g>
    </g>
-  </svg><div id="edition">Ver.1.0.3</div>`
+  </svg><div id="edition">Ver.1.0.4</div>`
  }
  return {draw,heading,flurry}
 })();
@@ -6645,7 +6645,7 @@ const TsugaruGA=(()=>{
     if(pending.length<32)pending.push([name,params]);
     return
    }
-   window.gtag('event',name,{send_to:id,game_name:'tsugaru_kaikyo_fuyugeshiki',game_version:'1.0.3',...params});
+   window.gtag('event',name,{send_to:id,game_name:'tsugaru_kaikyo_fuyugeshiki',game_version:'1.0.4',...params});
   }catch(_){}
  }
  function discard(){
@@ -7288,9 +7288,13 @@ function getType(o,m=area()){
 function objAt(x,y,m=area()){
  return m.objects.find(o=>o.x==x&&o.y==y&&present(o))||m.objects.find(o=>(o.type=='house'||o.wide)&&Math.abs(x-o.x)<=1&&y<=o.y&&y>=o.y-1)
 }
+// 入口・出口・階段・帰還の魔法陣は、足元にあるときだけ移動先へ進める。
+function isTravelTile(t){
+ return t==='town'||t==='cave'||t==='exit'||t==='up'||t==='down'||t==='portal'
+}
 function walkable(x,y){
  const m=area(),c=m.rows[y]?.[x];if(!c||'tmwruv'.includes(c))return false;
- let o=objAt(x,y);return !o||['','up','down','exit','cave','town','portal','on'].includes(getType(o))
+ const o=objAt(x,y),t=o&&getType(o);return !t||t==='on'||isTravelTile(t)
 }
 function arrive(a,x,y,d=0,sound='door'){
  stopInput();S.area=a;S.x=x;S.y=y;S.dir=d;S.seen[a]=1;motion=null;S.until=max(S.until,6);resetMeeting();if(sound)se(sound);field();save();fade();
@@ -7393,12 +7397,10 @@ function npc(o){
 }
 
 function catCount(){return [0,1,2,3].filter(i=>S.flags['cat'+i]).length}
-// 階段と帰還の魔法陣は、自分が乗っているときだけ使う。
-const floorRoute=t=>t==='up'||t==='down'||t==='portal';
 function interact(o){
  if(!o)return;
  const t=getType(o);
- if(floorRoute(t)&&(S.x!==o.x||S.y!==o.y))return;
+ if(isTravelTile(t)&&(S.x!==o.x||S.y!==o.y))return;
  stopInput();let m=area(),i=m.i,j=m.j;
  switch(t){
  case 'exit':worldExit('town',group());return;
@@ -8596,7 +8598,7 @@ function finishMotion(){
  if(!motion)return;S.x+=motion.dx;S.y+=motion.dy;motion=null;S.steps++;
  if(S.eq[2]===5&&S.steps%4==0)restore(1);
  const o=objAt(S.x,S.y);
- if(o&&['exit','town','cave','up','down','portal'].includes(getType(o))){interact(o);return}
+ if(o&&isTravelTile(getType(o))){interact(o);return}
  if(!isTown()&&!(S.area=='d4_4')){
   if(S.quiet>0){S.quiet--;if(!S.quiet)notify('清めの塩の効果が切れた')}
   else if(--S.until<=0){S.until=12+rnd(13);startBattle(-1);return}
@@ -8611,12 +8613,12 @@ function actOn(x,y){
 function action(){
  if(motion)return;
  const under=objAt(S.x,S.y),here=under&&getType(under);
- if(floorRoute(here)||here==='cave'||here==='town'){interact(under);return}
+ if(isTravelTile(here)){interact(under);return}
  for(const d of [S.dir,0,1,2,3]){
   const [dx,dy]=dirs[d],o=objAt(S.x+dx,S.y+dy);
   if(!o)continue;
   const t=getType(o);
-  if(floorRoute(t)||['','on','torch','crystal'].includes(t))continue;
+  if(isTravelTile(t)||['','on','torch','crystal'].includes(t))continue;
   S.dir=d;interact(o);return
  }
 }
@@ -9751,7 +9753,7 @@ function optionMenu(back,sel=0){
 function helpMenu(back,page=0){
   const pages=[
     ['旅の始め方',[
-      ['移動','行きたい場所をタップ。十字キーでも歩けます。'],
+      ['移動','タップか十字キーで移動。町や迷宮は歩いて入ります。'],
       ['決定','Ａで話す・調べる。階段は上に乗って使います。'],
       ['戻る','Ｂで取り消し。メニューは専用ボタンで開きます。'],
       ['旅の手帳','次の目的地や、これまでの出来事を確認。'],
@@ -10816,11 +10818,13 @@ function walkTo(px,py){
    const {a,b}=encounterPose(lord.x*16-camerax,lord.y*16-cameray);
    if(Math.abs(px-a-8)<=11&&py>=b-12&&py<=b+15){tx=lord.x;ty=lord.y}
  }
- if((tx===S.x&&ty===S.y)||(Math.abs(px-160)<=8&&py>=97&&py<120&&!(lord&&tx===lord.x&&ty===lord.y))){
+ // つがるの髪が一つ上のマスに重なる。入口を指定した場合はそこまで歩く。
+ let o=objAt(tx,ty);
+ const tapHero=Math.abs(px-160)<=8&&py>=97&&py<120;
+ if((tx===S.x&&ty===S.y)||(tapHero&&!(lord&&tx===lord.x&&ty===lord.y)&&!(o&&isTravelTile(getType(o))))){
    press('a');return;
  }
  stopInput();
- let o=objAt(tx,ty);
  if(S.area==='world'&&(!o||!getType(o))){
    const spot=m.objects.find(p=>(p.type==='town'||p.type==='cave')&&Country06.target(p,wx,wy));
    if(spot){o=spot;tx=o.x;ty=o.y}
@@ -10856,7 +10860,7 @@ function walkTo(px,py){
      if(a<0||a>=w||b<0||b>=h||prev[k]!==-1||!walkable(a,b))continue;
      if(a!==tx||b!==ty){
        const mid=objAt(a,b);
-       if(mid&&['exit','town','cave','up','down','portal'].includes(getType(mid)))continue;
+       if(mid&&isTravelTile(getType(mid)))continue;
      }
      prev[k]=d;queue.push(k);
    }
