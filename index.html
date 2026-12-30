@@ -6708,7 +6708,7 @@ const TsugaruGA=(()=>{
   flush();
   if(!active||!available())return;
   if(!played){send('tsugaru_play');played=true}
-  send(kind)
+  send(kind);if(location.protocol==='https:'&&location.hostname==='akrrx7-lgtm.github.io')send('els_game_play',{send_to:id,game_name:"つがる海峡冬景色",game_id:"tsugaru",game_category:"メインゲーム",play_action:kind==='tsugaru_resume'?'resume':'start'})
  }
  function clear(){flush();send('tsugaru_clear')}
  function start(){
